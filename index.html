@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#009c3b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Palavra do Dia</title>
+<style>
+  :root {
+    --green: #009c3b;
+    --yellow: #ffdf00;
+    --blue: #002776;
+    --bg: #f5f6f4;
+    --card: #ffffff;
+    --text: #1b1f1c;
+    --muted: #6b7570;
+    --line: #e3e7e2;
+    --good: #1a9e4b;
+    --bad: #d64545;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121513;
+      --card: #1d211e;
+      --text: #eef2ee;
+      --muted: #93a098;
+      --line: #2c322d;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: -0.02em; }
+  header h1 span { color: var(--green); }
+  .streak {
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+  }
+  main { flex: 1; padding: 4px 16px 96px; max-width: 480px; width: 100%; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .daylabel { color: var(--muted); font-size: 13px; margin: 8px 4px 10px; text-transform: capitalize; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 24px 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+  }
+  .pos {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--green);
+    background: color-mix(in srgb, var(--green) 12%, transparent);
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin-bottom: 10px;
+  }
+  .word { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 4px; }
+  .meaning { font-size: 18px; color: var(--muted); min-height: 26px; margin: 6px 0 0; }
+  .meaning.hidden-meaning {
+    filter: blur(8px);
+    cursor: pointer;
+    user-select: none;
+  }
+  .tap-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .examples { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .examples.blurred { filter: blur(6px); pointer-events: none; user-select: none; }
+  .ex { margin-bottom: 12px; }
+  .ex .pt { font-size: 16px; font-weight: 600; margin: 0; }
+  .ex .en { font-size: 14px; color: var(--muted); margin: 2px 0 0; }
+
+  .actions { display: flex; gap: 10px; margin-top: 16px; }
+  button {
+    font: inherit;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--text);
+  }
+  .btn-primary { flex: 1; background: var(--green); color: #fff; }
+  .btn-primary:active, .btn-secondary:active { transform: scale(0.98); }
+
+  .empty { text-align: center; color: var(--muted); padding: 48px 16px; font-size: 15px; }
+
+  /* Quiz */
+  .quiz-q { font-size: 32px; font-weight: 800; margin: 4px 0 2px; }
+  .quiz-count { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .options { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .opt {
+    text-align: left;
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .opt.correct { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+  .opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+  .opt:disabled { opacity: 1; }
+  .quiz-ex { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .quiz-next { width: 100%; margin-top: 16px; background: var(--blue); color: #fff; }
+  @media (prefers-color-scheme: dark) { .quiz-next { background: #3558b8; } }
+
+  /* Word list */
+  .stats { display: flex; gap: 10px; margin-bottom: 14px; }
+  .stat {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .wl { list-style: none; margin: 0; padding: 0; }
+  .wl li {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .wl .w { font-weight: 700; }
+  .wl .m { color: var(--muted); font-size: 13px; text-align: right; flex: 1; }
+  .wl .d { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    display: flex;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  nav button {
+    flex: 1;
+    background: none;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 12px 0 10px;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  nav button.active { color: var(--green); }
+  nav .ico { font-size: 20px; line-height: 1; }
+  .badge {
+    position: absolute;
+    margin-left: 26px;
+    margin-top: -4px;
+    background: var(--bad);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 2px 6px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Palavra <span>do Dia</span></h1>
+  <div class="streak" id="streak">🔥 0</div>
+</header>
+
+<main>
+  <section class="view active" id="view-today">
+    <div class="daylabel" id="today-label"></div>
+    <div id="today-card"></div>
+  </section>
+
+  <section class="view" id="view-review">
+    <div class="daylabel">Review · words come back at growing intervals</div>
+    <div id="review-area"></div>
+  </section>
+
+  <section class="view" id="view-words">
+    <div class="stats">
+      <div class="stat"><b id="st-learned">0</b><span>learning</span></div>
+      <div class="stat"><b id="st-known">0</b><span>already knew</span></div>
+      <div class="stat"><b id="st-left">0</b><span>remaining</span></div>
+    </div>
+    <ul class="wl" id="word-list"></ul>
+  </section>
+</main>
+
+<nav>
+  <button id="nav-today" class="active" onclick="show('today')"><span class="ico">☀️</span>Hoje</button>
+  <button id="nav-review" onclick="show('review')"><span class="ico">🔁</span>Revisar<span class="badge" id="due-badge" style="display:none">0</span></button>
+  <button id="nav-words" onclick="show('words')"><span class="ico">📚</span>Palavras</button>
+</nav>
+
+<script src="words.js"></script>
+<script>
+const KEY = "pdd_v1";
+const INTERVALS = [1, 3, 7, 14, 30, 60];
+
+let state = load();
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.assign && s.cards && s.known) return s;
+  } catch (e) {}
+  return { assign: {}, cards: {}, known: [] };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + "T12:00:00");
+  d.setDate(d.getDate() + n);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function nextUnseenIndex() {
+  for (let i = 0; i < WORDS.length; i++) {
+    if (!state.known.includes(i) && !(i in state.cards)) return i;
+  }
+  return null;
+}
+
+function ensureToday() {
+  const t = todayStr();
+  if (state.assign[t] != null) return;
+  const idx = nextUnseenIndex();
+  if (idx == null) return;
+  state.cards[idx] = { seen: t, iv: 0, due: addDays(t, 1), ok: 0, miss: 0 };
+  state.assign[t] = idx;
+  save();
+}
+
+function skipToday() {
+  const t = todayStr();
+  const idx = state.assign[t];
+  if (idx == null) return;
+  delete state.cards[idx];
+  if (!state.known.includes(idx)) state.known.push(idx);
+  delete state.assign[t];
+  save();
+  ensureToday();
+  renderToday();
+  renderAll();
+}
+
+function dueCards() {
+  const t = todayStr();
+  return Object.keys(state.cards)
+    .map(Number)
+    .filter(i => state.cards[i].due <= t && state.assign[t] !== i);
+}
+
+function streak() {
+  let n = 0;
+  let d = todayStr();
+  while (state.assign[d] != null) { n++; d = addDays(d, -1); }
+  return n;
+}
+
+/* ---------- Today view ---------- */
+let revealed = false;
+function renderToday() {
+  const t = todayStr();
+  const idx = state.assign[t];
+  const label = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("today-label").textContent = label + " · palavra nº " + (Object.keys(state.cards).length);
+  const el = document.getElementById("today-card");
+  if (idx == null) {
+    el.innerHTML = '<div class="empty">🎉 You finished the whole list!<br>Add more words to words.js to keep going.</div>';
+    return;
+  }
+  const w = WORDS[idx];
+  el.innerHTML = `
+    <div class="card">
+      <span class="pos">${w.pos}</span>
+      <p class="word">${w.pt}</p>
+      <p class="meaning ${revealed ? "" : "hidden-meaning"}" id="meaning" onclick="reveal()">${w.en}</p>
+      ${revealed ? "" : '<p class="tap-hint" id="tap-hint">tap to reveal the meaning</p>'}
+      <div class="examples ${revealed ? "" : "blurred"}" id="examples">
+        ${w.ex.map(e => `<div class="ex"><p class="pt">${e[0]}</p><p class="en">${e[1]}</p></div>`).join("")}
+      </div>
+      <div class="actions">
+        <button class="btn-secondary" onclick="skipToday()">Já conhecia ✓</button>
+      </div>
+    </div>`;
+}
+function reveal() {
+  revealed = true;
+  renderToday();
+}
+
+/* ---------- Review view ---------- */
+let quizQueue = [];
+let quizCur = null;
+let quizAnswered = false;
+
+function startQuizIfNeeded() {
+  quizQueue = dueCards();
+  shuffle(quizQueue);
+  quizCur = null;
+  quizAnswered = false;
+  nextQuiz();
+}
+function nextQuiz() {
+  quizAnswered = false;
+  quizCur = quizQueue.shift();
+  renderReview();
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+}
+function quizOptions(idx) {
+  const opts = [idx];
+  while (opts.length < Math.min(4, WORDS.length)) {
+    const r = Math.floor(Math.random() * WORDS.length);
+    if (!opts.includes(r)) opts.push(r);
+  }
+  shuffle(opts);
+  return opts;
+}
+function renderReview() {
+  const area = document.getElementById("review-area");
+  const remaining = quizQueue.length + (quizCur != null ? 1 : 0);
+  if (quizCur == null) {
+    const due = dueCards().length;
+    area.innerHTML = due > 0
+      ? `<div class="empty">You have <b>${due}</b> word${due > 1 ? "s" : ""} to review.<br><br><button class="btn-primary" style="width:100%" onclick="startQuizIfNeeded()">Start review</button></div>`
+      : '<div class="empty">✅ Nothing due today.<br>Words come back for review 1, 3, 7, 14, 30 and 60 days after you learn them.</div>';
+    updateBadge();
+    return;
+  }
+  const w = WORDS[quizCur];
+  const opts = quizOptions(quizCur);
+  area.innerHTML = `
+    <div class="card">
+      <div class="quiz-count">${remaining} left in this session</div>
+      <p class="quiz-q">${w.pt}</p>
+      <span class="pos">${w.pos}</span>
+      <div class="options">
+        ${opts.map(o => `<button class="opt" data-idx="${o}" onclick="answer(this, ${o})">${WORDS[o].en}</button>`).join("")}
+      </div>
+      <div id="quiz-after"></div>
+    </div>`;
+}
+function answer(btn, chosen) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const t = todayStr();
+  const c = state.cards[quizCur];
+  const correct = chosen === quizCur;
+  document.querySelectorAll(".opt").forEach(b => {
+    b.disabled = true;
+    const i = Number(b.dataset.idx);
+    if (i === quizCur) b.classList.add("correct");
+    else if (i === chosen && !correct) b.classList.add("wrong");
+  });
+  if (correct) {
+    c.iv = Math.min(c.iv + 1, INTERVALS.length - 1);
+    c.ok++;
+  } else {
+    c.iv = 0;
+    c.miss++;
+  }
+  c.due = addDays(t, INTERVALS[c.iv]);
+  save();
+  const w = WORDS[quizCur];
+  document.getElementById("quiz-after").innerHTML = `
+    <div class="quiz-ex">
+      ${w.ex.map(e => `<div class="ex"><p class="pt">${e[0]}</p><p class="en">${e[1]}</p></div>`).join("")}
+      <div style="font-size:12px;color:var(--muted)">${correct ? "Next review in " + INTERVALS[c.iv] + " day(s)." : "You'll see it again tomorrow."}</div>
+    </div>
+    <button class="quiz-next" onclick="afterAnswer()">${quizQueue.length > 0 ? "Next →" : "Finish"}</button>`;
+  updateBadge();
+}
+function afterAnswer() {
+  if (quizQueue.length > 0) nextQuiz();
+  else { quizCur = null; renderReview(); }
+}
+
+/* ---------- Words view ---------- */
+function renderWords() {
+  const t = todayStr();
+  const learned = Object.keys(state.cards).map(Number).sort((a, b) => (state.cards[b].seen < state.cards[a].seen ? -1 : 1));
+  document.getElementById("st-learned").textContent = learned.length;
+  document.getElementById("st-known").textContent = state.known.length;
+  document.getElementById("st-left").textContent = WORDS.length - learned.length - state.known.length;
+  document.getElementById("word-list").innerHTML = learned.map(i => {
+    const w = WORDS[i], c = state.cards[i];
+    const due = c.due <= t ? "due now" : "review " + c.due.slice(5).replace("-", "/");
+    return `<li><span class="w">${w.pt}</span><span class="m">${w.en}</span><span class="d">${due}</span></li>`;
+  }).join("") || '<div class="empty">Your learned words will appear here.</div>';
+}
+
+/* ---------- Nav / boot ---------- */
+function show(v) {
+  document.querySelectorAll(".view").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById("view-" + v).classList.add("active");
+  document.getElementById("nav-" + v).classList.add("active");
+  if (v === "review") { quizCur = null; renderReview(); }
+  if (v === "words") renderWords();
+  if (v === "today") renderToday();
+}
+function updateBadge() {
+  const n = dueCards().length;
+  const b = document.getElementById("due-badge");
+  b.style.display = n > 0 ? "" : "none";
+  b.textContent = n;
+}
+function renderAll() {
+  document.getElementById("streak").textContent = "🔥 " + streak();
+  updateBadge();
+  renderWords();
+}
+
+ensureToday();
+renderToday();
+renderAll();
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>

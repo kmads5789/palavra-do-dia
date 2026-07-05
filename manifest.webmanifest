@@ -1,0 +1,12 @@
+{
+  "name": "Palavra do Dia",
+  "short_name": "Palavra",
+  "description": "One Brazilian Portuguese word a day, with examples and spaced review.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f5f6f4",
+  "theme_color": "#009c3b",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
