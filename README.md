@@ -16,7 +16,24 @@ use it from.
 - `push_state.json` — created/updated by the Claude "palavra-do-dia-push" scheduled
   task (daily 8am push). Independent of the app's own progress.
 
-## Running it always-on (Mac Mini)
+## Live app
+
+Hosted on GitHub Pages: **https://kmads5789.github.io/palavra-do-dia/**
+(repo: https://github.com/kmads5789/palavra-do-dia)
+
+Open that URL on your phone and use **Share → Add to Home Screen** to install it.
+Served over HTTPS, so the service worker registers and the app works offline after
+the first load.
+
+To update (e.g. after adding words to `words.js`):
+
+```
+git add -A && git commit -m "Add words" && git push
+```
+
+Pages redeploys automatically in under a minute.
+
+## Alternative: running it always-on (Mac Mini)
 
 1. Copy this whole folder to the Mini, e.g.:
 
